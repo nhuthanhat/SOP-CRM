@@ -32,7 +32,8 @@ th.we{background:#9dc3e6!important}.sch th.ct{position:sticky;left:0;z-index:3}
 .fr{display:flex;gap:6px;align-items:center;margin:5px 0}
 #ts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:99}
 .sch.offt td.c,.sch.offt td.nm{height:var(--rh,42px)}
-.sch.offt td.nm .rh{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:row-resize;z-index:3}.sch.offt td.nm .rh:hover{background:rgba(39,131,222,.45)}
+.sch.offt .rh{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:row-resize;z-index:3}.sch.offt .rh:hover{background:rgba(39,131,222,.45)}
+.sch td.sepc{background:#fff;border:1px solid #222;padding:0;position:relative}.sch.offt td.sepc{height:var(--rh,14px)}
 .sch td.c.pend{outline:2px dashed #e56458;outline-offset:-2px}
 #offhead{background:#fff;margin:14px 14px 0}#offhead [contenteditable],#offhead [contenteditable]{outline:none;cursor:text}#offhead [contenteditable]:hover,#offhead [contenteditable]:focus{background:#fff8c5}
 #offfoot{padding:0 14px 16px;background:#fff;margin:0 14px 14px}#offfoot [contenteditable]{outline:none;cursor:text}#offfoot [contenteditable]:hover,#offfoot [contenteditable]:focus{background:#fff8c5}
@@ -79,7 +80,7 @@ function offClick(td){const r=+td.dataset.r,a=+td.dataset.a,b=+td.dataset.b;
 function offRowAll(){const v=Math.max(16,Math.min(160,+$('orh').value||0));if(!$('orh').value)return toast('Nhập độ cao (px), ví dụ 30');S.offRows={};S.staff.forEach(n=>S.offRows[n]=v);save();render()}
 function offRowReset(){S.offRows={};$('orh').value='';save();render()}
 let rz=null;
-$('wrap').addEventListener('mousedown',e=>{const h=e.target.closest&&e.target.closest('.rh');if(!h)return;e.preventDefault();const tr=h.closest('tr'),r=+h.closest('td.nm').dataset.r;rz={tr,n:S.staff[r],y:e.clientY,h:tr.getBoundingClientRect().height,v:null}});
+$('wrap').addEventListener('mousedown',e=>{const h=e.target.closest&&e.target.closest('.rh');if(!h)return;e.preventDefault();const tr=h.closest('tr'),r=+h.closest('td[data-r]').dataset.r;rz={tr,n:S.staff[r],y:e.clientY,h:tr.getBoundingClientRect().height,v:null}});
 document.addEventListener('mousemove',e=>{if(!rz)return;rz.v=Math.round(Math.max(16,Math.min(160,rz.h+e.clientY-rz.y)));rz.tr.style.setProperty('--rh',rz.v+'px')});
 document.addEventListener('mouseup',()=>{if(!rz)return;if(rz.v!==null){S.offRows=S.offRows||{};S.offRows[rz.n]=rz.v;save()}rz=null});
 function offApply(){const n=offCount();if(!n)return toast('Không có thay đổi nào để áp dụng');
@@ -96,6 +97,7 @@ let offOnly=false;
 const isOff=x=>{const t=x&&sh(x.s);return !!t&&/^off/i.test(t.code)};
 const dv=(r,c)=>{const d=S.offDraft&&S.offDraft[key(c,r)];return d?d[c%3]:undefined};
 const gv=(r,c)=>{if(!offOnly)return get(r,c);const v=dv(r,c);if(v===1)return{s:'OFF'};if(v===0)return null;const x=get(r,c);return isOff(x)?x:null};
+const isSep=n=>/^[\s\d\-–—_.]*$/.test(n||'');
 const pend=(r,i,j)=>{for(let q=i;q<=j;q++)if(dv(r,q)!==undefined)return true;return false};
 const fy=d=>dm(d)+'/'+d.getFullYear();
 let offU=[];
@@ -150,6 +152,7 @@ function tableHTML(ex){
  for(let d=0;d<ND;d++){const x=addD(ws,d),w=(x.getDay()+6)%7;h+=`<th colspan="3" class="d0${w>4?' we':''}">${mode=='m'?SH[w]+'<br>'+dm(x):DAYS[w]+'<br>('+dm(x)+')'}</th>`}
  h+='</tr><tr>';for(let d=0;d<ND;d++)SL.forEach((x,k)=>h+=`<th class="sl${k?'':' d0'}${(addD(ws,d).getDay()+6)%7>4?' we':''}">${x}</th>`);h+='</tr>';
  S.staff.forEach((n,r)=>{
+  if(offOnly&&isSep(n)){h+=`<tr${S.offRows&&S.offRows[n]?` style="--rh:${S.offRows[n]}px"`:''}><td class="sepc" data-r="${r}" colspan="${NC+1}"><span class="rh" title="Kéo lên/xuống để chỉnh độ cao hàng" data-html2canvas-ignore="true"></span></td></tr>`;return}
   h+=`<tr${offOnly&&S.offRows&&S.offRows[n]?` style="--rh:${S.offRows[n]}px"`:''}><td class="nm" data-r="${r}"${ex?'':' draggable="true"'}>${esc(n)}${offOnly?'<span class="rh" title="Kéo lên/xuống để chỉnh độ cao hàng" data-html2canvas-ignore="true"></span>':''}${ex?'':'<span class="t"><span data-a="mv" title="Nhập số thứ tự để chuyển vị trí">#</span><span data-a="up">▲</span><span data-a="dn">▼</span><span data-a="rn">✎</span><span data-a="del">✕</span></span>'}</td>`;
   for(let i=0;i<NC;){const c=gv(r,i),s=c&&sh(c.s);let j=i;
    if(s&&s.merge&&!c.t&&!c.n)while(j<NC-1){const e=gv(r,j+1);if(e&&e.s===c.s&&!e.t&&!e.n)j++;else break}
