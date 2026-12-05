@@ -31,6 +31,8 @@ th.we{background:#9dc3e6!important}.sch th.ct{position:sticky;left:0;z-index:3}
 .md input[type=text],.md select{width:100%;padding:6px;border:1px solid #ccc;border-radius:6px}
 .fr{display:flex;gap:6px;align-items:center;margin:5px 0}
 #ts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 14px;border-radius:8px;display:none;z-index:99}
+.sch.offt td.c,.sch.offt td.nm{height:var(--rh,42px)}
+.sch.offt td.nm .rh{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:row-resize;z-index:3}.sch.offt td.nm .rh:hover{background:rgba(39,131,222,.45)}
 .sch td.c.pend{outline:2px dashed #e56458;outline-offset:-2px}
 #offhead{background:#fff;margin:14px 14px 0}#offhead [contenteditable],#offhead [contenteditable]{outline:none;cursor:text}#offhead [contenteditable]:hover,#offhead [contenteditable]:focus{background:#fff8c5}
 #offfoot{padding:0 14px 16px;background:#fff;margin:0 14px 14px}#offfoot [contenteditable]{outline:none;cursor:text}#offfoot [contenteditable]:hover,#offfoot [contenteditable]:focus{background:#fff8c5}
@@ -45,7 +47,7 @@ body.off .row2:not(.offh){display:none}body.off .wo{display:none!important}
 <span style="flex:1"></span><span id="st" class="hint"></span>
 <button class="btn" onclick="undoF()">↶ Hoàn tác</button><button class="btn o" onclick="png()">🖼 Lưu ảnh PNG</button><button class="btn g" id="gh" onclick="ghSave()">⬆ Lưu lên GitHub</button><button class="btn p" onclick="openBk()">💾 Sao lưu</button></div>
 <div class="row2 offh">🗓 LỊCH OFF – chỉ hiện các ô OFF từ Lịch phân công. Nhấp ô để thêm/xóa OFF: <u>chưa làm đổi Lịch phân công</u> cho tới khi bấm “Áp dụng”.
-<span id="offn" style="font-weight:700"></span><span style="flex:1"></span><button class="btn g" onclick="offApply()">✔ Áp dụng sang Lịch phân công</button><button class="btn r" onclick="offDiscard()">✖ Bỏ thay đổi</button></div>
+<span id="offn" style="font-weight:700"></span><span style="margin-left:6px">↕ Kéo mép dưới ô tên để chỉnh từng hàng •</span><label>Cao <input type="number" id="orh" min="16" max="160" step="2" placeholder="42" style="width:54px;padding:3px"> px</label><button class="btn" onclick="offRowAll()">Cho tất cả hàng</button><button class="btn" onclick="offRowReset()">Mặc định</button><span style="flex:1"></span><button class="btn g" onclick="offApply()">✔ Áp dụng sang Lịch phân công</button><button class="btn r" onclick="offDiscard()">✖ Bỏ thay đổi</button></div>
 <div class="row2"><b>Ca:</b> <span id="sc"></span><label><input type="checkbox" id="pm"> 🖌 Tô nhanh</label>
 <button class="btn" onclick="copy()">⎘ Sao chép</button><button class="btn" onclick="paste()">📋 Dán</button><button class="btn" onclick="openEd()">✎ Giờ/ghi chú</button><button class="btn" onclick="openSh()">⚙ Chỉnh ca</button><button class="btn" onclick="addStaff()">+ Nhân viên</button></div>
 <div class="row2"><b>Mẫu nhanh:</b> <span id="tc"></span></div>
@@ -74,6 +76,12 @@ function offClick(td){const r=+td.dataset.r,a=+td.dataset.a,b=+td.dataset.b;
  for(let c=a;c<=b;c++){const k=key(c,r),sl=c%3,want=shown?0:1,rl=isOff(get(r,c))?1:0,d=S.offDraft[k]||(S.offDraft[k]={});
   if(want===rl)delete d[sl];else d[sl]=want;if(!Object.keys(d).length)delete S.offDraft[k]}
  save();render()}
+function offRowAll(){const v=Math.max(16,Math.min(160,+$('orh').value||0));if(!$('orh').value)return toast('Nhập độ cao (px), ví dụ 30');S.offRows={};S.staff.forEach(n=>S.offRows[n]=v);save();render()}
+function offRowReset(){S.offRows={};$('orh').value='';save();render()}
+let rz=null;
+$('wrap').addEventListener('mousedown',e=>{const h=e.target.closest&&e.target.closest('.rh');if(!h)return;e.preventDefault();const tr=h.closest('tr'),r=+h.closest('td.nm').dataset.r;rz={tr,n:S.staff[r],y:e.clientY,h:tr.getBoundingClientRect().height,v:null}});
+document.addEventListener('mousemove',e=>{if(!rz)return;rz.v=Math.round(Math.max(16,Math.min(160,rz.h+e.clientY-rz.y)));rz.tr.style.setProperty('--rh',rz.v+'px')});
+document.addEventListener('mouseup',()=>{if(!rz)return;if(rz.v!==null){S.offRows=S.offRows||{};S.offRows[rz.n]=rz.v;save()}rz=null});
 function offApply(){const n=offCount();if(!n)return toast('Không có thay đổi nào để áp dụng');
  if(!confirm('Áp dụng '+n+' thay đổi OFF sang Lịch phân công?'))return;snap();
  Object.entries(S.offDraft).forEach(([k,d])=>{const a=S.data[k]||(S.data[k]=[null,null,null]);
@@ -91,7 +99,7 @@ const gv=(r,c)=>{if(!offOnly)return get(r,c);const v=dv(r,c);if(v===1)return{s:'
 const pend=(r,i,j)=>{for(let q=i;q<=j;q++)if(dv(r,q)!==undefined)return true;return false};
 const fy=d=>dm(d)+'/'+d.getFullYear();
 let offU=[];
-function ensureFoot(){S.foot=Object.assign({title:'DANH SÁCH ĐĂNG KÝ OFF TUẦN BỘ PHẬN VĂN PHÒNG',c1:'LOVP-GV',c2:'V12-25(01)',scope:'Phạm vi áp dụng: Toàn văn phòng',date:'',maker:'NGƯỜI LẬP',mname:'',dir:'GIÁM ĐỐC',dname:''},S.foot||{});if(!S.offDraft)S.offDraft={}}
+function ensureFoot(){S.foot=Object.assign({title:'DANH SÁCH ĐĂNG KÝ OFF TUẦN BỘ PHẬN VĂN PHÒNG',c1:'LOVP-GV',c2:'V12-25(01)',scope:'Phạm vi áp dụng: Toàn văn phòng',date:'',maker:'NGƯỜI LẬP',mname:'',dir:'GIÁM ĐỐC',dname:''},S.foot||{});if(!S.offDraft)S.offDraft={};if(!S.offRows)S.offRows={}}
 function offCount(){return Object.values(S.offDraft||{}).reduce((n,d)=>n+Object.keys(d).length,0)}
 function periodVals(){const k=iso(ws)+mode,o=(S.foot.ov&&S.foot.ov[k])||{},e=addD(ws,ND-1);
  return{range:o.range!==undefined?o.range:'TỪ NGÀY '+fy(ws)+' - '+fy(e),eff:o.eff!==undefined?o.eff:fy(ws)}}
@@ -113,7 +121,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));dirty=true;$('st
 function ghRepo(){const h=location.hostname,p=location.pathname.split('/').filter(Boolean);return h.endsWith('.github.io')?{o:h.split('.')[0],r:p[0]||h}:null}
 async function ghLoad(){const U=['schedule.json','https://nhuthanhat.github.io/SOP-CRM/schedule.json'];
  for(const u of U){try{const r=await fetch(u+'?'+Date.now(),{cache:'no-store'});if(!r.ok)continue;const o=await r.json();
-  if(o&&o.shifts){const lf=S&&S.foot,ld=S&&S.offDraft;S=o;if(!S.foot&&lf)S.foot=lf;if(!S.offDraft&&ld)S.offDraft=ld;ensureFoot();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}dirty=false;render();$('st').textContent='✔ Đã tải lịch mới nhất từ GitHub';return}}catch(e){}}
+  if(o&&o.shifts){const lf=S&&S.foot,ld=S&&S.offDraft,lr=S&&S.offRows;S=o;if(!S.offRows&&lr)S.offRows=lr;if(!S.foot&&lf)S.foot=lf;if(!S.offDraft&&ld)S.offDraft=ld;ensureFoot();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}dirty=false;render();$('st').textContent='✔ Đã tải lịch mới nhất từ GitHub';return}}catch(e){}}
  $('st').textContent='⚠ Không tải được lịch từ GitHub – đang hiện bản nháp trên máy'}
 async function ghSave(){const g=ghRepo();if(!g)return alert('Chức năng này chỉ chạy khi mở trang qua GitHub Pages (địa chỉ dạng ten.github.io/ten-repo).');
  let tk=localStorage.getItem('lpc_gh');if(!tk){tk=prompt('Dán GitHub token (quyền Contents: Read and write cho repo này). Token chỉ lưu trong trình duyệt của bạn:');if(!tk)return;localStorage.setItem('lpc_gh',tk.trim());tk=tk.trim()}
@@ -138,11 +146,11 @@ function impJ(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o
 // ── Vẽ bảng ──
 function cellHTML(c){const s=sh(c.s);if(!s)return'';let h=esc(s.code);if(c.t)h+='<br>'+esc(c.t);if(c.n)h+='<br>('+esc(c.n)+')';return c.t?`<span class="red">${h}</span>`:h}
 function tableHTML(ex){
- let h=`<table class="sch${mode=='m'?' mm':''}"><tr><th rowspan="2" class="ct" style="min-width:100px">Nhân viên</th>`;
+ let h=`<table class="sch${mode=='m'?' mm':''}${offOnly?' offt':''}"><tr><th rowspan="2" class="ct" style="min-width:100px">Nhân viên</th>`;
  for(let d=0;d<ND;d++){const x=addD(ws,d),w=(x.getDay()+6)%7;h+=`<th colspan="3" class="d0${w>4?' we':''}">${mode=='m'?SH[w]+'<br>'+dm(x):DAYS[w]+'<br>('+dm(x)+')'}</th>`}
  h+='</tr><tr>';for(let d=0;d<ND;d++)SL.forEach((x,k)=>h+=`<th class="sl${k?'':' d0'}${(addD(ws,d).getDay()+6)%7>4?' we':''}">${x}</th>`);h+='</tr>';
  S.staff.forEach((n,r)=>{
-  h+=`<tr><td class="nm" data-r="${r}"${ex?'':' draggable="true"'}>${esc(n)}${ex?'':'<span class="t"><span data-a="mv" title="Nhập số thứ tự để chuyển vị trí">#</span><span data-a="up">▲</span><span data-a="dn">▼</span><span data-a="rn">✎</span><span data-a="del">✕</span></span>'}</td>`;
+  h+=`<tr${offOnly&&S.offRows&&S.offRows[n]?` style="--rh:${S.offRows[n]}px"`:''}><td class="nm" data-r="${r}"${ex?'':' draggable="true"'}>${esc(n)}${offOnly?'<span class="rh" title="Kéo lên/xuống để chỉnh độ cao hàng" data-html2canvas-ignore="true"></span>':''}${ex?'':'<span class="t"><span data-a="mv" title="Nhập số thứ tự để chuyển vị trí">#</span><span data-a="up">▲</span><span data-a="dn">▼</span><span data-a="rn">✎</span><span data-a="del">✕</span></span>'}</td>`;
   for(let i=0;i<NC;){const c=gv(r,i),s=c&&sh(c.s);let j=i;
    if(s&&s.merge&&!c.t&&!c.n)while(j<NC-1){const e=gv(r,j+1);if(e&&e.s===c.s&&!e.t&&!e.n)j++;else break}
    h+=`<td class="c${i%3?'':' d0'}${offOnly&&pend(r,i,j)?' pend':''}" data-r="${r}" data-a="${i}" data-b="${j}" colspan="${j-i+1}"${s?` style="background-color:${s.bg}"`:''}>${c?cellHTML(c):''}</td>`;i=j+1}
